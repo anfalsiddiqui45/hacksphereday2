@@ -1,0 +1,63 @@
+[
+  {
+    "sku": "RICE-01",
+    "name": "Super Kernel Basmati Rice",
+    "aliases": ["chawal", "rice", "basmati", "super kernel"],
+    "unit": "kg",
+    "price": 320,
+    "bulk_min_qty": 10,
+    "bulk_price": 300,
+    "stock": 45
+  },
+  {
+    "sku": "RICE-02",
+    "name": "Sella Rice",
+    "aliases": ["chawal", "sella", "rice"],
+    "unit": "kg",
+    "price": 270,
+    "bulk_min_qty": 10,
+    "bulk_price": 255,
+    "stock": 30
+  },
+  {
+    "sku": "MILK-01",
+    "name": "Olper's Milk (1L Pack)",
+    "aliases": ["doodh", "olpers", "olper's", "milk"],
+    "unit": "pack",
+    "price": 290,
+    "bulk_min_qty": 12,
+    "bulk_price": 280,
+    "stock": 0
+  },
+  {
+    "sku": "MILK-02",
+    "name": "Tarang Tea Whitener (1L)",
+    "aliases": ["doodh", "tarang", "tea whitener", "milk"],
+    "unit": "pack",
+    "price": 270,
+    "bulk_min_qty": 12,
+    "bulk_price": 260,
+    "stock": 24
+  },
+  {
+    "sku": "EGG-01",
+    "name": "Farm Fresh Eggs",
+    "aliases": ["anday", "anda", "egg", "eggs", "dozen", "darjan"],
+    "unit": "dozen",
+    "price": 360,
+    "piece_price": 30,
+    "bulk_min_qty": null,
+    "bulk_price": null,
+    "stock": 15
+  },
+  {
+    "sku": "SUG-01",
+    "name": "White Refined Sugar",
+    "aliases": ["cheeni", "chini", "sugar"],
+    "unit": "kg",
+    "price": 155,
+    "bulk_min_qty": 25,
+    "bulk_price": 148,
+    "stock": 120
+  }
+]

@@ -1,11 +1,15 @@
 .venv/
+**/.venv/
 __pycache__/
+**/__pycache__/
 *.py[cod]
 .pytest_cache/
 *.db
 *.db-shm
 *.db-wal
 .env
+**/.env
+Practise/runtime_state.json
 node_modules/
 frontend/dist/
 .DS_Store

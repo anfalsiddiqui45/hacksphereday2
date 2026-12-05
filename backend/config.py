@@ -19,7 +19,7 @@ class CustomerTypeQuantityLimits(BaseModel):
 
     by_sku: dict[str, float] = Field(default_factory=dict)
     by_category: dict[str, float] = Field(default_factory=dict)
-    default_max: float = 50.0
+    default_max: float =  50.0
 
 
 class ShopConfig(BaseModel):

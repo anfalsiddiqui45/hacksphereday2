@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import mimetypes
 import os
 import re
 import sqlite3
@@ -40,10 +41,16 @@ Rules:
    - `brand`: brand name if stated, else "".
    - `confidence`: 0.0 to 1.0 (use < 0.6 when handwriting/audio/meaning is unclear).
 
+5. If `intent == "edit"`, populate `edit_actions` with one or more of:
+   - `action="remove"` with `item`
+   - `action="set_qty"` with `item`, `quantity_raw`, `quantity_value`, `unit_raw`, `unit`
+   - `action="change_delivery_date"` with `delivery_date`
+
 Examples:
 - "2 kg cheeni aur dedh darjan anday" -> intent="order", lines=[{item:"cheeni", quantity_raw:"2", quantity_value:2, unit_raw:"kg", unit:"kg", confidence:0.95}, {item:"anday", quantity_raw:"dedh", quantity_value:1.5, unit_raw:"darjan", unit:"dozen", confidence:0.95}]
 - "1 paao chai patti Tapal" -> intent="order", lines=[{item:"chai patti", brand:"Tapal", quantity_raw:"1", quantity_value:1, unit_raw:"paao", unit:"paao", confidence:0.95}]
 - "wohi doodh jo pichli baar liya tha" -> intent="order", references_history=true, lines=[{item:"doodh", quantity_raw:"", quantity_value:1, unit_raw:"", unit:"unknown", confidence:0.8}]
+- "cheeni hata dein aur atta 10 kg kar dein" -> intent="edit", edit_actions=[{action:"remove", item:"cheeni"}, {action:"set_qty", item:"atta", quantity_raw:"10", quantity_value:10, unit_raw:"kg", unit:"kg"}]
 - "haan confirm hai bhej dein" -> intent="confirm", lines=[]
 - "2 anday dena" -> intent="order", lines=[{item:"anday", quantity_raw:"2", quantity_value:2, unit_raw:"", unit:"unknown", confidence:0.9}]
 """
@@ -53,6 +60,50 @@ URDU_DIGITS_MAP = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "012
 
 def _normalize_term(term: str) -> str:
     return re.sub(r"\s+", " ", str(term).strip().lower())
+
+
+_AUDIO_EXT_MIME: dict[str, str] = {
+    ".mp3": "audio/mpeg",
+    ".ogg": "audio/ogg",
+    ".oga": "audio/ogg",
+    ".opus": "audio/ogg",
+    ".wav": "audio/wav",
+    ".m4a": "audio/mp4",
+    ".aac": "audio/aac",
+    ".flac": "audio/flac",
+    ".webm": "audio/webm",
+}
+
+_IMAGE_EXT_MIME: dict[str, str] = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+}
+
+
+def resolve_media_mime_type(
+    msg_type: str,
+    media_path: str | Path | None = None,
+    mime_type: str | None = None,
+) -> str:
+    """Resolve MIME type from explicit value or media_path extension."""
+    if mime_type:
+        norm = mime_type.strip().lower()
+        return "audio/wav" if norm == "audio/x-wav" else norm
+
+    if media_path is not None:
+        ext = Path(media_path).suffix.lower()
+        if msg_type == "audio" and ext in _AUDIO_EXT_MIME:
+            return _AUDIO_EXT_MIME[ext]
+        if msg_type == "image" and ext in _IMAGE_EXT_MIME:
+            return _IMAGE_EXT_MIME[ext]
+        guessed, _ = mimetypes.guess_type(str(media_path))
+        if guessed:
+            return "audio/wav" if guessed == "audio/x-wav" else guessed
+
+    return "audio/ogg" if msg_type == "audio" else "image/jpeg"
 
 
 def _create_genai_client(api_key: str | None = None) -> genai.Client:
@@ -416,7 +467,7 @@ def extract_message(
             raw_bytes = Path(media_path).read_bytes()
         if not raw_bytes:
             raise ValueError(f"Missing media payload for msg_type='{msg_type}'")
-        resolved_mime = mime_type or ("audio/ogg" if msg_type == "audio" else "image/jpeg")
+        resolved_mime = resolve_media_mime_type(msg_type, media_path=media_path, mime_type=mime_type)
         parts.append(types.Part.from_bytes(data=raw_bytes, mime_type=resolved_mime))
         prompt_hint = (
             text.strip()
@@ -474,7 +525,7 @@ def extract_message(
         input_data={
             "msg_type": msg_type,
             "text": text,
-            "mime_type": mime_type,
+            "mime_type": resolved_mime if msg_type in {"audio", "image"} else mime_type,
             "model": model_name,
         },
         output_data=extraction.model_dump(),

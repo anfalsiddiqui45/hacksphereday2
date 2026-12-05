@@ -1,0 +1,19 @@
+{
+  "+92-300-5550192": {
+    "name": "Tariq Mahmood",
+    "type": "household",
+    "credit_limit": 5000,
+    "credit_balance": 1200,
+    "last_order": {
+      "days_ago": 3,
+      "items": [
+        {"sku": "RICE-01", "name": "Super Kernel Basmati Rice", "qty": 2, "unit": "kg"},
+        {"sku": "MILK-01", "name": "Olper's Milk (1L Pack)", "qty": 1, "unit": "pack"}
+      ]
+    },
+    "preferred_items": {
+      "chawal": "RICE-01",
+      "doodh": "MILK-01"
+    }
+  }
+}

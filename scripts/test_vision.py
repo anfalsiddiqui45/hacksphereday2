@@ -1,10 +1,9 @@
-"""CLI helper to test Gemini Vision extraction on any handwritten list image."""
+"""CLI helper to test Gemini extraction on any image or audio file."""
 
 from __future__ import annotations
 
 import argparse
 import json
-import mimetypes
 import sys
 import tempfile
 from pathlib import Path
@@ -12,15 +11,44 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend.db import get_connection, init_db
-from backend.llm import extract_message
+from backend.llm import extract_message, resolve_media_mime_type
 from backend.loaders import load_all_data
 from backend.sender import MockRegistry, validate_and_resolve_sender
 from backend.traces import get_traces, new_trace_id
 
+AUDIO_EXTENSIONS = {".mp3", ".ogg", ".oga", ".opus", ".wav", ".m4a", ".aac", ".flac", ".webm"}
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+
+
+def _detect_msg_type(media_path: Path, explicit_type: str) -> str:
+    if explicit_type in {"audio", "image"}:
+        return explicit_type
+    ext = media_path.suffix.lower()
+    if ext in AUDIO_EXTENSIONS:
+        return "audio"
+    if ext in IMAGE_EXTENSIONS:
+        return "image"
+    raise SystemExit(
+        f"Unsupported media extension '{ext}'. Pass --type audio or --type image explicitly."
+    )
+
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Test ShopBot Gemini Vision extraction on an image.")
-    parser.add_argument("image_path", type=Path, help="Path to the image file (.jpg, .png, .webp)")
+    parser = argparse.ArgumentParser(
+        description="Test ShopBot Gemini multimodal extraction on an image or audio file."
+    )
+    parser.add_argument(
+        "media_path",
+        type=Path,
+        help="Path to the image (.jpg, .png, .webp) or audio (.mp3, .ogg, .wav, .m4a) file",
+    )
+    parser.add_argument(
+        "--type",
+        dest="msg_type",
+        choices=["auto", "image", "audio"],
+        default="auto",
+        help="Media type (default: auto-detect from extension)",
+    )
     parser.add_argument(
         "--sender",
         default="+923001234567",
@@ -28,16 +56,15 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    image_path: Path = args.image_path.expanduser().resolve()
-    if not image_path.exists():
-        raise SystemExit(f"Image not found: {image_path}")
+    media_path: Path = args.media_path.expanduser().resolve()
+    if not media_path.exists():
+        raise SystemExit(f"Media file not found: {media_path}")
 
-    mime_type, _ = mimetypes.guess_type(str(image_path))
-    if not mime_type or not mime_type.startswith("image/"):
-        mime_type = "image/jpeg"
+    msg_type = _detect_msg_type(media_path, args.msg_type)
+    mime_type = resolve_media_mime_type(msg_type, media_path=media_path)
 
     with tempfile.TemporaryDirectory() as td:
-        conn = get_connection(Path(td) / "vision_cli.db")
+        conn = get_connection(Path(td) / "media_cli.db")
         try:
             init_db(conn)
             _, config = load_all_data(conn)
@@ -59,12 +86,13 @@ def main() -> None:
             result = extract_message(
                 conn,
                 trace_id=trace_id,
-                msg_type="image",
-                media_path=image_path,
+                msg_type=msg_type,
+                media_path=media_path,
                 mime_type=mime_type,
                 customer_id=sender_res.customer.customer_id if sender_res.customer else None,
             )
 
+            print(f"\n=== MEDIA ===\ntype={msg_type}, mime_type={mime_type}")
             print("\n=== TRANSCRIPT ===")
             print(result.extraction.transcript)
             print("\n=== EXTRACTED ORDER ===")

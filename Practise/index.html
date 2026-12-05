@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HackSphere · Kiryana & Wholesale Ops</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="aurora aurora-purple"></div>
+  <div class="aurora aurora-cyan"></div>
+  <div class="aurora aurora-pink"></div>
+  <div class="grid-overlay"></div>
+
+  <div class="app-shell">
+    <header class="topbar dc-card">
+      <div class="hero-copy">
+        <div class="dc-pill">
+          <span class="dot"></span>
+          <span>DESIGNCODE UI · FASTAPI + GROQ ENGINE</span>
+        </div>
+        <h1 id="event-title">Kiryana & Wholesale Ops Command</h1>
+        <p id="event-subtitle" class="muted">Live stock, customer memory, guardrails & owner control</p>
+      </div>
+
+      <div class="token-summary">
+        <div class="stat-chip">
+          <span class="chip-label">FULL RUN TOKENS</span>
+          <strong id="total-run-tokens">0</strong>
+        </div>
+        <div class="stat-chip accent-chip">
+          <span class="chip-label">LATEST UPDATE</span>
+          <strong id="latest-update-tokens">0</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="panel dc-card">
+      <div class="panel-head">
+        <div>
+          <h2>Customer Input Simulator</h2>
+          <p class="panel-sub">Test text, voice note (.wav/.mp3/.m4a), or handwritten list photo</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a id="ledger-link" class="tab-btn active" href="/api/export/ledger" download>Export CSV Ledger</a>
+          <button id="reset-btn" class="tab-btn" type="button">Reset Seed State</button>
+        </div>
+      </div>
+
+      <form id="msg-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end;">
+        <div>
+          <label class="chip-label" for="phone-input">CUSTOMER PHONE</label>
+          <input id="phone-input" type="text" value="+92-300-5550192" style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(12,16,36,0.8);color:#fff;" />
+        </div>
+        <div style="grid-column:span 2;min-width:240px;">
+          <label class="chip-label" for="text-input">MESSAGE / EDIT / COMPLAINT</label>
+          <input id="text-input" type="text" placeholder="2 kg chawal, dedh dozen anday, aur wohi doodh jo pichli baar liya tha." style="width:100%;margin-top:6px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(12,16,36,0.8);color:#fff;" />
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;padding-bottom:8px;">
+          <input id="is-update-check" type="checkbox" />
+          <label for="is-update-check" class="muted" style="cursor:pointer;">Live Update Call</label>
+        </div>
+        <div>
+          <button class="tab-btn active" type="submit" style="width:100%;">Send Message</button>
+        </div>
+      </form>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:6px;">
+        <div class="item-box">
+          <label class="chip-label" for="voice-file">VOICE NOTE UPLOAD (STT)</label>
+          <div style="display:flex;gap:8px;margin-top:6px;align-items:center;">
+            <input id="voice-file" type="file" accept="audio/*" style="color:#a7b2d6;font-size:0.8rem;" />
+            <button id="send-voice-btn" class="tab-btn" type="button">Transcribe & Order</button>
+          </div>
+        </div>
+        <div class="item-box">
+          <label class="chip-label" for="image-file">HANDWRITTEN LIST PHOTO (OCR)</label>
+          <div style="display:flex;gap:8px;margin-top:6px;align-items:center;">
+            <input id="image-file" type="file" accept="image/*" style="color:#a7b2d6;font-size:0.8rem;" />
+            <button id="send-image-btn" class="tab-btn" type="button">Scan & Order</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="bot-reply-box" class="item-box" style="margin-top:6px;">
+        <div class="item-meta">LATEST BOT RESPONSE / WHATSAPP PREVIEW</div>
+        <div id="bot-reply-text" class="muted">Ready to process incoming orders.</div>
+      </div>
+    </section>
+
+    <nav id="area-tabs" class="tabs-bar" aria-label="View Filters"></nav>
+    <section id="area-cards" class="cards-grid"></section>
+
+    <main class="main-grid">
+      <section class="panel dc-card">
+        <div class="panel-head">
+          <div>
+            <h2>Live Orders Board & Decisions</h2>
+            <p class="panel-sub">Order statuses, WhatsApp output, PDF export & one-tap queue</p>
+          </div>
+          <span id="active-area-badge" class="badge">all</span>
+        </div>
+        <div id="decisions-list" class="stack-list"></div>
+      </section>
+
+      <section class="panel dc-card">
+        <div class="panel-head">
+          <div>
+            <h2>Risk Flags & Live Stock</h2>
+            <p class="panel-sub">Anomalies, duplicates, complaints & current SKU stock</p>
+          </div>
+          <span class="badge warn">Rule Guard</span>
+        </div>
+        <div id="flagged-list" class="stack-list"></div>
+      </section>
+    </main>
+
+    <section class="panel dc-card trace-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Model Execution Trace</h2>
+          <p class="panel-sub">Numbered calls with model-reported token usage</p>
+        </div>
+        <span class="badge info">Exact Reported Tokens</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Model</th>
+              <th>Area</th>
+              <th>Input / Output</th>
+              <th>Tokens (In / Out / Total)</th>
+            </tr>
+          </thead>
+          <tbody id="trace-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

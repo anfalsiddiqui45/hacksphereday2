@@ -12,10 +12,11 @@ from backend.llm import (
     extract_message,
     lookup_term_cache,
     overwrite_term_cache_from_correction,
+    resolve_media_mime_type,
     save_term_cache,
     validate_extraction,
 )
-from backend.models import ExtractedLine, ExtractionResult, IntentEnum, UnitEnum
+from backend.models import EditAction, ExtractedLine, ExtractionResult, IntentEnum, UnitEnum
 from backend.sender import MockRegistry, validate_and_resolve_sender
 from backend.traces import get_traces, new_trace_id
 
@@ -277,3 +278,84 @@ def test_invalid_sender_short_circuits_before_llm(
     assert sender_res.allowed is False
     # Pipeline stops before extraction -> zero LLM calls
     assert len(client.models.calls) == 0
+
+
+def test_audio_mp3_and_wav_mime_resolution_without_explicit_mime(
+    loaded_db: tuple[sqlite3.Connection, ShopConfig],
+    tmp_path,
+) -> None:
+    conn, _ = loaded_db
+    assert resolve_media_mime_type("audio", "voice.mp3") == "audio/mpeg"
+    assert resolve_media_mime_type("audio", "voice.wav") == "audio/wav"
+    assert resolve_media_mime_type("audio", "voice.m4a") == "audio/mp4"
+    assert resolve_media_mime_type("image", "note.png") == "image/png"
+
+    mp3_file = tmp_path / "order.mp3"
+    mp3_file.write_bytes(b"ID3-dummy-mp3-data")
+
+    audio_out = ExtractionResult(
+        intent=IntentEnum.ORDER,
+        language="roman_urdu",
+        transcript="2 kg cheeni",
+        lines=[
+            ExtractedLine(
+                item="cheeni",
+                quantity_raw="2",
+                quantity_value=2.0,
+                unit_raw="kg",
+                unit=UnitEnum.KG,
+                confidence=0.95,
+            )
+        ],
+    )
+    client = FakeGenAIClient([(audio_out, 210, 40)])
+    tid = new_trace_id()
+    res = extract_message(
+        conn,
+        trace_id=tid,
+        msg_type="audio",
+        media_path=mp3_file,
+        mime_type=None,
+        customer_id="C1",
+        client=client,
+    )
+    assert res.extraction.transcript == "2 kg cheeni"
+    sent_part = client.models.calls[0]["contents"][0].parts[0]
+    assert sent_part.inline_data.mime_type == "audio/mpeg"
+
+
+def test_edit_actions_extraction_schema(
+    loaded_db: tuple[sqlite3.Connection, ShopConfig],
+) -> None:
+    conn, _ = loaded_db
+    edit_out = ExtractionResult(
+        intent=IntentEnum.EDIT,
+        language="roman_urdu",
+        transcript="cheeni hata dein aur atta 10 kg kar dein",
+        edit_actions=[
+            EditAction(action="remove", item="cheeni"),
+            EditAction(
+                action="set_qty",
+                item="atta",
+                quantity_raw="10",
+                quantity_value=10.0,
+                unit_raw="kg",
+                unit=UnitEnum.KG,
+            ),
+        ],
+    )
+    client = FakeGenAIClient([(edit_out, 130, 45)])
+    tid = new_trace_id()
+    res = extract_message(
+        conn,
+        trace_id=tid,
+        msg_type="text",
+        text="cheeni hata dein aur atta 10 kg kar dein",
+        customer_id="C1",
+        client=client,
+    )
+    assert res.extraction.intent == IntentEnum.EDIT
+    assert len(res.extraction.edit_actions) == 2
+    assert res.extraction.edit_actions[0].action == "remove"
+    assert res.extraction.edit_actions[1].quantity_value == 10.0
+    assert res.needs_clarification is False
