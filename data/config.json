@@ -1,0 +1,55 @@
+{
+  "shop_name": "Bismillah Kiryana & Wholesale",
+  "shop_name_ur": "بسم اللہ کریانہ اینڈ ہول سیل",
+  "currency": "Rs",
+  "default_country_region": "PK",
+  "default_new_customer_credit_limit": 10000,
+  "duplicate_window_seconds": 120,
+  "new_customer_large_credit_threshold": 5000,
+  "default_low_stock_threshold": 5,
+  "egg_implausible_count_threshold": 12,
+  "quantity_limits": {
+    "household": {
+      "by_category": {
+        "sugar": 25,
+        "flour": 50,
+        "oil": 20,
+        "dairy": 24,
+        "eggs": 10,
+        "rice": 25,
+        "tea": 10,
+        "spices": 10
+      },
+      "by_sku": {},
+      "default_max": 30
+    },
+    "retailer": {
+      "by_category": {
+        "sugar": 500,
+        "flour": 1000,
+        "oil": 300,
+        "dairy": 400,
+        "eggs": 100,
+        "rice": 500,
+        "tea": 100,
+        "spices": 200
+      },
+      "by_sku": {},
+      "default_max": 500
+    },
+    "restaurant": {
+      "by_category": {
+        "sugar": 200,
+        "flour": 300,
+        "oil": 150,
+        "dairy": 200,
+        "eggs": 60,
+        "rice": 200,
+        "tea": 50,
+        "spices": 50
+      },
+      "by_sku": {},
+      "default_max": 200
+    }
+  }
+}

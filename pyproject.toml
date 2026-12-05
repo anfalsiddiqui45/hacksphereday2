@@ -1,0 +1,9 @@
+[project]
+name = "shopbot"
+version = "0.1.0"
+description = "Agentic WhatsApp-style order-taking and shop operations system for kiryana/wholesale stores"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,0 +1,18 @@
+[
+  {
+    "msg_id": "SEED-001",
+    "sender": "+923001234567",
+    "direction": "inbound",
+    "msg_type": "text",
+    "body": "Salam bhai, 10 kg cheeni aur 5 litre Dalda oil bhej dein",
+    "created_at": "2026-12-04T09:30:00+00:00"
+  },
+  {
+    "msg_id": "SEED-002",
+    "sender": "+923219876543",
+    "direction": "inbound",
+    "msg_type": "text",
+    "body": "2 dozen anday aur aadha kilo chawal chahiye",
+    "created_at": "2026-12-04T10:15:00+00:00"
+  }
+]

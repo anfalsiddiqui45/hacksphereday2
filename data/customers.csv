@@ -1,0 +1,5 @@
+customer_id,phone,name,name_ur,customer_type,credit_limit,balance,is_new,language_pref
+CUST-001,+923001234567,Haji Tariq General Store,حاجی طارق جنرل سٹور,retailer,50000,12000,0,roman_urdu
+CUST-002,+923219876543,Ayesha Khan,عائشہ خان,household,5000,800,0,roman_urdu
+CUST-003,+923335554443,Bilal Hotel & Chai,بلال ہوٹل اینڈ چائے,restaurant,30000,26000,0,urdu
+CUST-004,+923451112233,Zainab Bibi,زینب بی بی,household,3000,0,1,roman_urdu
